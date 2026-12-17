@@ -103,7 +103,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             button.imageScaling = .scaleNone
             button.setAccessibilityTitle("Tokenio")
             appearanceObservation = button.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
-                DispatchQueue.main.async { self?.updateIcon() }
+                DispatchQueue.main.async { self?.appearanceChanged() }
             }
         }
         panel = UsagePanelController(statusItem: statusItem)
@@ -368,8 +368,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 
+    private var iconIsDark: Bool?
+
     private func updateIcon() {
-        statusItem.button?.image = makeStatusIcon(groups: iconGroups(), mode: mode, isDark: isDarkMenuBar)
+        let isDark = isDarkMenuBar
+        iconIsDark = isDark
+        statusItem.button?.image = makeStatusIcon(groups: iconGroups(), mode: mode, isDark: isDark)
+    }
+
+    /// Redraws the icon only when the menu bar really flipped between light and dark.
+    /// Assigning the image makes AppKit redraw the item's copy for each display, and that
+    /// redraw reports an appearance change itself: redrawing unconditionally loops forever.
+    private func appearanceChanged() {
+        if isDarkMenuBar != iconIsDark { updateIcon() }
     }
 
     // MARK: - Fetch

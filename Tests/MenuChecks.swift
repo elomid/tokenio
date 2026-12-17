@@ -115,6 +115,17 @@ extension AppDelegate {
         precondition(labels == ["5h", "Week", "Imagen", "Veo 3 5h", "Veo 3 Week", "Odd"], "\(labels)")
         precondition(AppDelegate.antigravityLabels(["5-hour - Gemini", "Weekly - Gemini 3 Flash"]) == ["5h", "Flash"])
 
+        // An appearance notification without a light/dark flip must not reassign the icon:
+        // every assignment makes AppKit redraw the per-display copies, which notifies again
+        // (a 100% CPU loop).
+        delegate.updateIcon()
+        let shown = delegate.statusItem.button?.image
+        delegate.appearanceChanged()
+        precondition(delegate.statusItem.button?.image === shown, "Unchanged appearance must not reassign the icon")
+        delegate.iconIsDark = !delegate.isDarkMenuBar
+        delegate.appearanceChanged()
+        precondition(delegate.statusItem.button?.image !== shown, "A light/dark flip redraws the icon")
+
         print("PASS: all 8 provider combinations; empty, sign-in, connect and loading states; Claude/Codex/Antigravity columns; stale windows; refresh warnings; footer time; used/left; icon groups; ••• menu")
         NSStatusBar.system.removeStatusItem(delegate.statusItem)
     }
